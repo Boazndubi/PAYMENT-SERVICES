@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joska Main Altar - Payment System</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #e8e8e8; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+
+    /* ─── BASE STYLES (same as widget above) ─── */
+    .wrapper {
+      background: #ffffff; border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 28px 32px; max-width: 800px; width: 100%;
+      position: relative; overflow: hidden;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 14px; color: #1a1a1a;
+    }
+    .logo-icon {
+      width: 28px; height: 28px; background: #2563eb;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 12px; font-weight: 800;
+    }
+    .steps {
+      display: flex; align-items: center; gap: 16px;
+      font-size: 11px; color: #888;
+    }
+    .step { display: flex; align-items: center; gap: 6px; }
+    .step-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700;
+    }
+    .step-done .step-dot { background: #10b981; color: white; }
+    .step-active .step-dot { background: #2563eb; color: white; }
+    .step-active { color: #1a1a1a; font-weight: 600; }
+
+    .method-selector {
+      display: flex; gap: 12px; margin-bottom: 24px;
+    }
+    .method-btn {
+      flex: 1; padding: 16px;
+      border: 2px solid #e5e7eb; border-radius: 12px;
+      background: transparent; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: all 0.2s; color: #555;
+    }
+    .method-btn:hover { border-color: #2563eb; }
+    .method-btn.active {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.05); color: #2563eb;
+    }
+    .method-icon { font-size: 28px; }
+    .method-label { font-size: 13px; font-weight: 600; }
+    .method-desc { font-size: 10px; color: #888; }
+
+    /* ─── ORDER SUMMARY ─── */
+    .order-summary {
+      background: #f8f9fa; border-radius: 10px;
+      padding: 16px; margin-bottom: 20px;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between;
+      font-size: 12px; margin-bottom: 8px;
+    }
+    .summary-row:last-child {
+      margin-bottom: 0; padding-top: 8px;
+      border-top: 1px solid #e5e7eb;
+    }
+    .summary-label { color: #888; }
+    .summary-value { font-weight: 600; color: #1a1a1a; }
+    .summary-total { font-size: 14px; font-weight: 700; }
+
+    /* ─── M-PESA SECTION ─── */
+    .mpesa-section { display: none; }
+    .mpesa-section.active { display: block; animation: fadeIn 0.3s ease; }
+    .mpesa-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px; padding: 16px;
+      background: linear-gradient(135deg, #00a650, #008c44);
+      border-radius: 12px; color: white;
+    }
+    .mpesa-logo { font-size: 24px; font-weight: 800; }
+    .mpesa-title { font-size: 14px; font-weight: 700; }
+    .mpesa-subtitle { font-size: 11px; opacity: 0.9; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block; font-size: 10px; font-weight: 600;
+      color: #555; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%; padding: 12px 14px;
+      border: 1px solid #e5e7eb; border-radius: 10px;
+      font-size: 14px; color: #1a1a1a; background: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    .form-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .form-input::placeholder { color: #bbb; }
+
+    .phone-input-wrapper { position: relative; }
+    .phone-prefix {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px; font-weight: 600; color: #2563eb;
+    }
+    .phone-input { padding-left: 52px !important; }
+
+    .amount-display {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px; background: #f8f9fa;
+      border-radius: 10px; margin: 20px 0;
+    }
+    .amount-label { font-size: 12px; color: #888; }
+    .amount-value { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+
+    .mpesa-btn {
+      width: 100%; padding: 16px;
+      background: #00a650; color: white; border: none;
+      border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px; transition: all 0.2s;
+    }
+    .mpesa-btn:hover { background: #008c44; }
+    .mpesa-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .mpesa-processing { display: none; text-align: center; padding: 40px 20px; }
+    .mpesa-processing.active { display: block; animation: fadeIn 0.4s ease; }
+    .phone-animation {
+      width: 80px; height: 140px; border: 3px solid #00a650;
+      border-radius: 16px; margin: 0 auto 20px;
+      position: relative; animation: phonePulse 1.5s ease-in-out infinite;
+    }
+    @keyframes phonePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 166, 80, 0.3); }
+      50% { box-shadow: 0 0 0 20px rgba(0, 166, 80, 0); }
+    }
+    .phone-screen {
+      position: absolute; top: 12px; left: 8px; right: 8px; bottom: 12px;
+      background: #f0fdf4; border-radius: 8px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .stk-icon { font-size: 24px; }
+    .stk-text { font-size: 8px; color: #00a650; font-weight: 700; }
+    .processing-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+    .processing-desc { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .processing-timer { font-size: 24px; font-weight: 700; color: #00a650; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-success { background: #d1fae5; color: #065f46; }
+    .status-failed { background: #fee2e2; color: #991b1b; }
+
+    .transaction-log {
+      margin-top: 16px; padding: 12px;
+      background: #1a1a2e; border-radius: 8px;
+      font-family: 'SF Mono', Monaco, monospace; font-size: 10px;
+      color: #a5b4fc; max-height: 120px; overflow-y: auto;
+    }
+    .log-entry { margin-bottom: 4px; }
+    .log-time { color: #6b7280; }
+
+    /* ─── CARD SECTION ─── */
+    .card-section { display: none; }
+    .card-section.active { display: block; animation: fadeIn 0.3s ease; }
+
+    .card-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .card-tab {
+      flex: 1; padding: 10px;
+      border: 1px solid #e5e7eb; border-radius: 8px;
+      background: transparent; cursor: pointer;
+      font-size: 12px; font-weight: 600; color: #555;
+      transition: all 0.2s;
+    }
+    .card-tab:hover { border-color: #2563eb; }
+    .card-tab.active {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.05); color: #2563eb;
+    }
+
+    .tap-pay-area {
+      display: none; text-align: center; padding: 40px 20px;
+      border: 2px dashed #e5e7eb; border-radius: 16px;
+      margin-bottom: 20px; background: #f8f9fa;
+    }
+    .tap-pay-area.active { display: block; animation: fadeIn 0.3s ease; }
+    .nfc-icon {
+      width: 80px; height: 80px; margin: 0 auto 16px;
+      border-radius: 50%; background: #2563eb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; color: white;
+      animation: nfcPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes nfcPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      50% { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0); }
+    }
+    .tap-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 8px; }
+    .tap-desc { font-size: 12px; color: #888; }
+    .tap-simulate {
+      margin-top: 20px; padding: 10px 24px;
+      background: #2563eb; color: white; border: none;
+      border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .credit-card-wrapper {
+      display: flex; gap: 24px;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .credit-card-wrapper.processing { justify-content: center; }
+    .credit-card-wrapper.success { justify-content: center; flex-direction: column; align-items: center; }
+
+    .card-visual {
+      flex: 0 0 260px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-visual.centered { flex: none; transform: scale(1.05); }
+
+    .credit-card {
+      width: 260px; height: 160px; border-radius: 14px;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f1f35 100%);
+      position: relative; padding: 18px 20px;
+      color: #e8e8e8;
+      box-shadow: 0 8px 32px rgba(30, 58, 95, 0.35);
+      transform-style: preserve-3d;
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+    .credit-card::before {
+      content: ''; position: absolute; top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .credit-card.processing-glow {
+      animation: cardPulse 1.5s ease-in-out infinite;
+      box-shadow: 0 8px 32px rgba(239, 68, 68, 0.4), 0 0 60px rgba(239, 68, 68, 0.15);
+    }
+    .credit-card.success-glow {
+      box-shadow: 0 8px 32px rgba(16, 185, 129, 0.4), 0 0 60px rgba(16, 185, 129, 0.15);
+    }
+    @keyframes cardPulse {
+      0%, 100% { box-shadow: 0 8px 32px rgba(239, 68, 68, 0.4), 0 0 60px rgba(239, 68, 68, 0.15); }
+      50% { box-shadow: 0 8px 40px rgba(239, 68, 68, 0.6), 0 0 80px rgba(239, 68, 68, 0.25); }
+    }
+
+    .card-front, .card-back {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      backface-visibility: hidden; border-radius: 14px; padding: 18px 20px;
+    }
+    .card-front {
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .card-back {
+      background: linear-gradient(135deg, #0f1f35 0%, #1a1a2e 100%);
+      transform: rotateY(180deg);
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+    }
+    .credit-card.flipped { transform: rotateY(180deg); }
+
+    .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; }
+    .chip-nfc { display: flex; align-items: center; gap: 8px; }
+    .chip {
+      width: 32px; height: 24px;
+      background: linear-gradient(135deg, #d4af37, #b8941f);
+      border-radius: 4px; position: relative;
+    }
+    .chip::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px; height: 14px;
+      border: 1px solid rgba(0,0,0,0.2); border-radius: 2px;
+    }
+    .nfc { font-size: 14px; opacity: 0.7; }
+    .platinum { font-size: 10px; letter-spacing: 2px; color: #8fa4b8; font-weight: 600; }
+    .card-number-display {
+      font-size: 18px; letter-spacing: 2.5px;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1; margin-top: 8px;
+    }
+    .card-bottom-row { display: flex; justify-content: space-between; align-items: flex-end; }
+    .card-holder-group { display: flex; flex-direction: column; gap: 2px; }
+    .card-label-small { font-size: 7px; letter-spacing: 1px; color: #8fa4b8; text-transform: uppercase; }
+    .card-value-small { font-size: 11px; letter-spacing: 1px; }
+    .visa-logo { font-size: 20px; font-weight: 800; font-style: italic; letter-spacing: -1px; }
+
+    .card-back .magstripe { width: 100%; height: 36px; background: #1a1a1a; margin-bottom: 20px; }
+    .card-back .cvv-box {
+      width: 80%; height: 32px; background: white; border-radius: 4px;
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 12px; color: #1a1a1a; font-size: 14px; letter-spacing: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-back .signature { font-size: 9px; color: #8fa4b8; margin-top: 8px; }
+
+    .security-badges {
+      display: flex; gap: 16px; font-size: 10px; color: #888; margin-top: 8px;
+    }
+    .badge { display: flex; align-items: center; gap: 4px; }
+    .badge svg { width: 12px; height: 12px; }
+
+    .card-form {
+      flex: 1;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-form.hidden {
+      opacity: 0; transform: translateX(20px); pointer-events: none;
+      position: absolute; width: 0; overflow: hidden;
+    }
+
+    .form-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
+    .form-subtitle { font-size: 12px; color: #888; margin-bottom: 20px; }
+
+    .input-with-icon { position: relative; }
+    .input-icon {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 11px; font-weight: 700; font-style: italic; color: #888;
+    }
+    .input-prefix {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 13px; color: #bbb;
+    }
+    .input-with-prefix .form-input { padding-left: 32px; }
+
+    .form-row { display: flex; gap: 12px; }
+    .form-row .form-group { flex: 1; }
+
+    .pay-btn {
+      width: 100%; padding: 14px;
+      background: #2563eb; color: white; border: none;
+      border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px; transition: all 0.2s;
+    }
+    .pay-btn:hover { background: #1d4ed8; }
+    .pay-btn:active { transform: scale(0.98); }
+
+    .card-processing-text {
+      text-align: center; font-size: 13px; font-weight: 600;
+      color: #1a1a1a; margin-top: 20px;
+      opacity: 0; animation: fadeIn 0.4s ease forwards 0.3s;
+    }
+
+    .card-success-section {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      opacity: 0; transform: translateY(20px);
+      animation: successIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards 0.2s;
+    }
+    .check-circle {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #10b981;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 24px;
+      animation: checkPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.4s;
+      transform: scale(0);
+    }
+    @keyframes checkPop { to { transform: scale(1); } }
+    .success-title { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+    .success-desc { font-size: 12px; color: #888; text-align: center; }
+    .reset-btn {
+      margin-top: 16px; padding: 10px 24px;
+      background: transparent; border: 1px solid #e5e7eb;
+      border-radius: 8px; font-size: 12px; color: #555;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .reset-btn:hover { background: #f5f5f5; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes successIn { to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 640px) {
+      .credit-card-wrapper { flex-direction: column; }
+      .card-visual { flex: none; align-self: center; }
+      .method-selector { flex-direction: column; }
+      .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+      .steps { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <!-- HEADER -->
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">J</div>
+        <span>JOSKA MAIN ALTAR CHECKOUT</span>
+      </div>
+      <div class="steps">
+        <div class="step step-done"><div class="step-dot">&#10003;</div><span>Cart</span></div>
+        <div class="step step-done"><div class="step-dot">&#10003;</div><span>Details</span></div>
+        <div class="step step-active"><div class="step-dot">3</div><span>Payment</span></div>
+      </div>
+    </div>
+
+    <!-- ORDER SUMMARY -->
+    <div class="order-summary">
+      <div class="summary-row"><span class="summary-label">Offering / Tithe</span><span class="summary-value">$ 1,000.00</span></div>
+      <div class="summary-row"><span class="summary-label">Building Fund</span><span class="summary-value">$ 200.00</span></div>
+      <div class="summary-row"><span class="summary-label">Platform Fee</span><span class="summary-value">$ 34.00</span></div>
+      <div class="summary-row"><span class="summary-label summary-total">Total Amount</span><span class="summary-value summary-total">$ 1,234.00</span></div>
+    </div>
+
+    <!-- PAYMENT METHOD SELECTOR -->
+    <div class="method-selector">
+      <button class="method-btn active" id="btnMpesa" onclick="selectMethod('mpesa')">
+        <span class="method-icon">&#128241;</span>
+        <span class="method-label">M-Pesa</span>
+        <span class="method-desc">STK Push to your phone</span>
+      </button>
+      <button class="method-btn" id="btnCard" onclick="selectMethod('card')">
+        <span class="method-icon">&#128179;</span>
+        <span class="method-label">Card Payment</span>
+        <span class="method-desc">Visa / Mastercard / Tap</span>
+      </button>
+    </div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- M-PESA SECTION -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="mpesa-section active" id="mpesaSection">
+      <div class="mpesa-header">
+        <div>
+          <div class="mpesa-logo">M-PESA</div>
+          <div class="mpesa-title">Lipa na M-Pesa Online</div>
+          <div class="mpesa-subtitle">Enter your Safaricom number to receive an STK Push prompt</div>
+        </div>
+      </div>
+
+      <!-- M-Pesa Form -->
+      <div id="mpesaForm">
+        <div class="form-group">
+          <label class="form-label">M-Pesa Phone Number</label>
+          <div class="phone-input-wrapper">
+            <span class="phone-prefix">+254</span>
+            <input type="tel" class="form-input phone-input" id="mpesaPhone" placeholder="7XX XXX XXX" maxlength="12">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Account Reference (Optional)</label>
+          <input type="text" class="form-input" id="mpesaRef" placeholder="e.g. Tithe-July2026" value="Offering-July2026">
+        </div>
+
+        <div class="amount-display">
+          <span class="amount-label">Amount to Pay:</span>
+          <span class="amount-value">KES 160,420</span>
+        </div>
+
+        <button class="mpesa-btn" id="mpesaPayBtn" onclick="initiateMpesa()">
+          <span>&#128241;</span> REQUEST STK PUSH
+        </button>
+
+        <!-- Transaction Log -->
+        <div class="transaction-log" id="mpesaLog">
+          <div class="log-entry"><span class="log-time">[SYSTEM]</span> Ready to initiate STK Push...</div>
+        </div>
+      </div>
+
+      <!-- M-Pesa Processing -->
+      <div class="mpesa-processing" id="mpesaProcessing">
+        <div class="phone-animation">
+          <div class="phone-screen">
+            <span class="stk-icon">&#128241;</span>
+            <span class="stk-text">STK PUSH</span>
+          </div>
+        </div>
+        <div class="processing-title">Check Your Phone!</div>
+        <div class="processing-desc">An M-Pesa prompt has been sent to <strong id="phoneDisplay">+2547XX XXX XXX</strong></div>
+        <div class="processing-desc">Enter your M-Pesa PIN to complete the payment</div>
+        <div class="processing-timer" id="mpesaTimer">60s</div>
+        <div style="margin-top:16px;">
+          <span class="status-badge status-pending" id="mpesaStatus">&#9203; Waiting for PIN...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- CARD PAYMENT SECTION -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="card-section" id="cardSection">
+      <!-- Card Tabs -->
+      <div class="card-tabs">
+        <button class="card-tab active" id="tabManual" onclick="selectCardTab('manual')">&#9998; Enter Card Details</button>
+        <button class="card-tab" id="tabTap" onclick="selectCardTab('tap')">&#128241; Tap to Pay (NFC)</button>
+      </div>
+
+      <!-- Manual Card Entry -->
+      <div id="manualCardArea">
+        <div class="credit-card-wrapper" id="cardWrapper">
+          <!-- Card Visual -->
+          <div class="card-visual" id="cardVisual">
+            <div class="credit-card" id="creditCard">
+              <div class="card-front" id="cardFront">
+                <div class="card-top-row">
+                  <div class="chip-nfc">
+                    <div class="chip"></div>
+                    <span class="nfc">&#x1F4F6;</span>
+                  </div>
+                  <span class="platinum">PLATINUM</span>
+                </div>
+                <div class="card-number-display" id="cardNumberDisplay">4535 3453 4534 5435</div>
+                <div class="card-bottom-row">
+                  <div class="card-holder-group">
+                    <span class="card-label-small">Cardholder Name</span>
+                    <span class="card-value-small" id="cardNameDisplay">BOAZ NDUNI</span>
+                  </div>
+                  <div class="card-holder-group">
+                    <span class="card-label-small">Expires</span>
+                    <span class="card-value-small" id="cardExpiryDisplay">12/28</span>
+                  </div>
+                  <span class="visa-logo">VISA</span>
+                </div>
+              </div>
+              <div class="card-back" id="cardBack">
+                <div class="magstripe"></div>
+                <div class="cvv-box" id="cvvDisplay">***</div>
+                <div class="signature">Authorized signature / not valid unless signed</div>
+              </div>
+            </div>
+            <div class="security-badges" id="securityBadges">
+              <div class="badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                256-bit SSL
+              </div>
+              <div class="badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                PCI-DSS
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Form -->
+          <div class="card-form" id="cardForm">
+            <div class="form-title">Card Payment Details</div>
+            <div class="form-subtitle">Enter your card information securely</div>
+
+            <div class="form-group">
+              <label class="form-label">Cardholder Name</label>
+              <div class="input-with-prefix">
+                <span class="input-prefix">&#128100;</span>
+                <input type="text" class="form-input input-with-prefix" id="cardName" value="BOAZ NDUNI" placeholder="Full name on card">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Card Number</label>
+              <div class="input-with-icon">
+                <input type="text" class="form-input" id="cardNumber" value="4535 3453 4534 5435" placeholder="0000 0000 0000 0000" maxlength="19">
+                <span class="input-icon">VISA</span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Expiry Date</label>
+                <div class="input-with-prefix">
+                  <span class="input-prefix">&#128197;</span>
+                  <input type="text" class="form-input input-with-prefix" id="expiry" value="12/28" placeholder="MM/YY" maxlength="5">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">CVV / CVC</label>
+                <div class="input-with-prefix">
+                  <span class="input-prefix">&#128274;</span>
+                  <input type="password" class="form-input input-with-prefix" id="cvv" placeholder="***" maxlength="4">
+                </div>
+              </div>
+            </div>
+
+            <div class="amount-display">
+              <span class="amount-label">Payment amount:</span>
+              <span class="amount-value">$ 1,234.00</span>
+            </div>
+
+            <button class="pay-btn" id="cardPayBtn" onclick="processCardPayment()">
+              PAY $1,234.00 NOW <span>&#8594;</span>
+            </button>
+          </div>
+
+          <!-- Card Success -->
+          <div class="card-success-section" id="cardSuccessSection" style="display:none;">
+            <div class="check-circle">&#10003;</div>
+            <div class="success-title">Payment Successful!</div>
+            <div class="success-desc">Your card transaction of $1,234.00 has been processed.</div>
+            <div style="font-size:11px;color:#888;margin-top:4px;">Transaction ID: <span style="font-family:monospace">CARD-7X9K2M4P</span></div>
+            <button class="reset-btn" onclick="resetCard()">Make Another Payment</button>
+          </div>
+        </div>
+        <div class="card-processing-text" id="cardProcessingText" style="display:none;">Processing Secure Transaction...</div>
+      </div>
+
+      <!-- Tap to Pay Area -->
+      <div class="tap-pay-area" id="tapPayArea">
+        <div class="nfc-icon">&#x1F4F6;</div>
+        <div class="tap-title">Tap Your Card or Phone</div>
+        <div class="tap-desc">Hold your contactless card or NFC-enabled device near the reader</div>
+        <button class="tap-simulate" onclick="simulateTapPay()">Simulate Tap Payment</button>
+        <div style="margin-top:16px;font-size:11px;color:#888;">
+          Supports: Visa payWave, Mastercard Contactless, Apple Pay, Google Pay
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════
+    let currentMethod = 'mpesa';
+    let currentCardTab = 'manual';
+    let mpesaTimerInterval = null;
+    let isFlipped = false;
+
+    // ═══════════════════════════════════════════════════════
+    // METHOD SELECTOR
+    // ═══════════════════════════════════════════════════════
+    function selectMethod(method) {
+      currentMethod = method;
+      document.getElementById('btnMpesa').classList.toggle('active', method === 'mpesa');
+      document.getElementById('btnCard').classList.toggle('active', method === 'card');
+      document.getElementById('mpesaSection').classList.toggle('active', method === 'mpesa');
+      document.getElementById('cardSection').classList.toggle('active', method === 'card');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CARD TAB SELECTOR
+    // ═══════════════════════════════════════════════════════
+    function selectCardTab(tab) {
+      currentCardTab = tab;
+      document.getElementById('tabManual').classList.toggle('active', tab === 'manual');
+      document.getElementById('tabTap').classList.toggle('active', tab === 'tap');
+      document.getElementById('manualCardArea').style.display = tab === 'manual' ? 'block' : 'none';
+      document.getElementById('tapPayArea').classList.toggle('active', tab === 'tap');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // M-PESA LOGGING
+    // ═══════════════════════════════════════════════════════
+    function logMpesa(message) {
+      const log = document.getElementById('mpesaLog');
+      const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">[${time}]</span> ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // M-PESA STK PUSH (Frontend Simulation)
+    // ═══════════════════════════════════════════════════════
+    // NOTE: In production, replace this with a fetch() call to your backend
+    // endpoint: POST /api/mpesa/stk-push
+    // Body: { phoneNumber: "2547XXXXXXXX", amount: 160420, accountReference: "..." }
+    // ═══════════════════════════════════════════════════════
+    async function initiateMpesa() {
+      const phone = document.getElementById('mpesaPhone').value.replace(/\D/g, '');
+      const ref = document.getElementById('mpesaRef').value;
+      const btn = document.getElementById('mpesaPayBtn');
+
+      if (phone.length < 9) {
+        logMpesa('ERROR: Invalid phone number');
+        alert('Please enter a valid Safaricom number');
+        return;
+      }
+
+      btn.disabled = true;
+      logMpesa('Initiating STK Push...');
+      logMpesa(`Phone: +254${phone} | Amount: KES 160,420 | Ref: ${ref}`);
+
+      // ═══ PRODUCTION CODE (uncomment and use) ═══
+      /*
+      try {
+        const response = await fetch('/api/mpesa/stk-push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phoneNumber: '254' + phone,
+            amount: 160420,
+            accountReference: ref,
+            transactionDesc: 'Joska Main Altar Offering'
+          })
+        });
+        const data = await response.json();
+        if (data.ResponseCode === '0') {
+          logMpesa(`STK Push sent! CheckoutRequestID: ${data.CheckoutRequestID}`);
+          showMpesaProcessing(phone);
+          pollTransactionStatus(data.CheckoutRequestID);
+        } else {
+          logMpesa(`ERROR: ${data.errorMessage}`);
+          btn.disabled = false;
+        }
+      } catch (err) {
+        logMpesa('ERROR: Network failure - ' + err.message);
+        btn.disabled = false;
+      }
+      */
+      // ═══ END PRODUCTION CODE ═══
+
+      // ═══ DEMO SIMULATION ═══
+      setTimeout(() => logMpesa('Authenticating with Daraja API...'), 500);
+      setTimeout(() => logMpesa('Access token acquired. Valid for 3600s'), 1200);
+      setTimeout(() => logMpesa('Sending STK Push request to Safaricom...'), 1800);
+      setTimeout(() => {
+        logMpesa('STK Push sent successfully! CheckoutRequestID: ws_CO_07072026120000');
+        showMpesaProcessing(phone);
+      }, 2500);
+    }
+
+    function showMpesaProcessing(phone) {
+      document.getElementById('mpesaForm').style.display = 'none';
+      document.getElementById('mpesaProcessing').classList.add('active');
+      document.getElementById('phoneDisplay').textContent = '+254' + phone;
+
+      let seconds = 60;
+      const timerEl = document.getElementById('mpesaTimer');
+      const statusEl = document.getElementById('mpesaStatus');
+
+      mpesaTimerInterval = setInterval(() => {
+        seconds--;
+        timerEl.textContent = seconds + 's';
+
+        // Simulate successful callback at ~15s
+        if (seconds === 45) {
+          logMpesa('Received callback from Safaricom...');
+          logMpesa('ResultCode: 0 | ResultDesc: Success');
+          logMpesa('TransactionID: LHG31AA5TX | Amount: KES 160,420');
+        }
+
+        if (seconds === 43) {
+          clearInterval(mpesaTimerInterval);
+          statusEl.className = 'status-badge status-success';
+          statusEl.innerHTML = '&#10003; Payment Confirmed!';
+          timerEl.textContent = 'Done';
+          timerEl.style.color = '#10b981';
+
+          setTimeout(() => {
+            alert('M-Pesa Payment Successful!\n\nTransaction ID: LHG31AA5TX\nAmount: KES 160,420\nPhone: +254' + phone);
+            resetMpesa();
+          }, 1500);
+        }
+
+        if (seconds <= 0) {
+          clearInterval(mpesaTimerInterval);
+          statusEl.className = 'status-badge status-failed';
+          statusEl.innerHTML = '&#10060; Timed Out';
+          timerEl.textContent = '0s';
+          logMpesa('ERROR: STK Push timed out. No response from customer.');
+        }
+      }, 1000);
+    }
+
+    // Poll transaction status (production)
+    async function pollTransactionStatus(checkoutRequestID) {
+      // In production, poll your backend: GET /api/mpesa/status/:checkoutRequestID
+      // Your backend should query Safaricom's Transaction Status API
+    }
+
+    function resetMpesa() {
+      clearInterval(mpesaTimerInterval);
+      document.getElementById('mpesaForm').style.display = 'block';
+      document.getElementById('mpesaProcessing').classList.remove('active');
+      document.getElementById('mpesaPayBtn').disabled = false;
+      document.getElementById('mpesaPhone').value = '';
+      document.getElementById('mpesaTimer').textContent = '60s';
+      document.getElementById('mpesaTimer').style.color = '#00a650';
+      document.getElementById('mpesaStatus').className = 'status-badge status-pending';
+      document.getElementById('mpesaStatus').innerHTML = '&#9203; Waiting for PIN...';
+      document.getElementById('mpesaLog').innerHTML = '<div class="log-entry"><span class="log-time">[SYSTEM]</span> Ready to initiate STK Push...</div>';
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CARD LIVE MIRRORING
+    // ═══════════════════════════════════════════════════════
+    const cardName = document.getElementById('cardName');
+    const cardNumber = document.getElementById('cardNumber');
+    const expiry = document.getElementById('expiry');
+    const cvv = document.getElementById('cvv');
+    const cardNameDisplay = document.getElementById('cardNameDisplay');
+    const cardNumberDisplay = document.getElementById('cardNumberDisplay');
+    const cardExpiryDisplay = document.getElementById('cardExpiryDisplay');
+    const cvvDisplay = document.getElementById('cvvDisplay');
+    const creditCard = document.getElementById('creditCard');
+
+    cardName.addEventListener('input', (e) => {
+      cardNameDisplay.textContent = e.target.value.toUpperCase() || 'BOAZ NDUNI';
+    });
+
+    cardNumber.addEventListener('input', (e) => {
+      let val = e.target.value.replace(/\D/g, '').substring(0, 16);
+      let formatted = val.match(/.{1,4}/g)?.join(' ') || '';
+      e.target.value = formatted;
+      cardNumberDisplay.textContent = formatted || '4535 3453 4534 5435';
+    });
+
+    expiry.addEventListener('input', (e) => {
+      let val = e.target.value.replace(/\D/g, '').substring(0, 4);
+      if (val.length >= 2) val = val.slice(0, 2) + '/' + val.slice(2);
+      e.target.value = val;
+      cardExpiryDisplay.textContent = val || '12/28';
+    });
+
+    cvv.addEventListener('focus', () => {
+      isFlipped = true;
+      creditCard.classList.add('flipped');
+    });
+    cvv.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (document.activeElement !== cvv) {
+          isFlipped = false;
+          creditCard.classList.remove('flipped');
+        }
+      }, 200);
+    });
+    cvv.addEventListener('input', (e) => {
+      let val = e.target.value.replace(/\D/g, '').substring(0, 4);
+      e.target.value = val;
+      cvvDisplay.textContent = val ? '*'.repeat(val.length) : '***';
+    });
+
+    // ═══════════════════════════════════════════════════════
+    // CARD PAYMENT PROCESSING
+    // ═══════════════════════════════════════════════════════
+    async function processCardPayment() {
+      const cardWrapper = document.getElementById('cardWrapper');
+      const cardVisual = document.getElementById('cardVisual');
+      const cardForm = document.getElementById('cardForm');
+      const cardProcessingText = document.getElementById('cardProcessingText');
+      const cardSuccessSection = document.getElementById('cardSuccessSection');
+      const securityBadges = document.getElementById('securityBadges');
+
+      // ═══ PRODUCTION: Send card details to your payment processor ═══
+      // e.g., Stripe, Flutterwave, or your own PCI-compliant backend
+      /*
+      const cardData = {
+        cardNumber: document.getElementById('cardNumber').value.replace(/\s/g, ''),
+        expiry: document.getElementById('expiry').value,
+        cvv: document.getElementById('cvv').value,
+        cardholder: document.getElementById('cardName').value,
+        amount: 123400, // in cents
+        currency: 'USD'
+      };
+      const response = await fetch('/api/payments/card', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cardData)
+      });
+      */
+
+      cardForm.classList.add('hidden');
+      securityBadges.style.display = 'none';
+      cardWrapper.classList.add('processing');
+      cardVisual.classList.add('centered');
+      cardProcessingText.style.display = 'block';
+      creditCard.classList.add('processing-glow');
+
+      setTimeout(() => {
+        creditCard.classList.remove('processing-glow');
+        creditCard.classList.add('success-glow');
+        cardProcessingText.style.display = 'none';
+        cardWrapper.classList.remove('processing');
+        cardWrapper.classList.add('success');
+        cardSuccessSection.style.display = 'flex';
+      }, 2500);
+    }
+
+    function simulateTapPay() {
+      const nfcIcon = document.querySelector('.nfc-icon');
+      nfcIcon.style.animation = 'none';
+      nfcIcon.offsetHeight;
+      nfcIcon.style.background = '#10b981';
+      nfcIcon.innerHTML = '&#10003;';
+      nfcIcon.style.animation = 'checkPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)';
+
+      setTimeout(() => {
+        alert('Tap Payment Successful!\n\nMethod: NFC Contactless\nAmount: $1,234.00\nTransaction ID: NFC-9X2K7M1P');
+        nfcIcon.style.background = '#2563eb';
+        nfcIcon.innerHTML = '&#x1F4F6;';
+        nfcIcon.style.animation = 'nfcPulse 1.5s ease-in-out infinite';
+      }, 1000);
+    }
+
+    function resetCard() {
+      const cardWrapper = document.getElementById('cardWrapper');
+      const cardVisual = document.getElementById('cardVisual');
+      const cardForm = document.getElementById('cardForm');
+      const cardSuccessSection = document.getElementById('cardSuccessSection');
+      const securityBadges = document.getElementById('securityBadges');
+
+      cardForm.classList.remove('hidden');
+      securityBadges.style.display = 'flex';
+      cardWrapper.classList.remove('success');
+      cardVisual.classList.remove('centered');
+      cardSuccessSection.style.display = 'none';
+      creditCard.classList.remove('success-glow');
+      creditCard.classList.remove('flipped');
+      isFlipped = false;
+
+      cardName.value = 'BOAZ NDUNI';
+      cardNumber.value = '4535 3453 4534 5435';
+      expiry.value = '12/28';
+      cvv.value = '';
+      cardNameDisplay.textContent = 'BOAZ NDUNI';
+      cardNumberDisplay.textContent = '4535 3453 4534 5435';
+      cardExpiryDisplay.textContent = '12/28';
+      cvvDisplay.textContent = '***';
+    }
+  </script>
+
+</body>
+</html>
